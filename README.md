@@ -1,7 +1,7 @@
 <table>
 <tr>
 <td width="340" valign="top">
-<a href="https://gitscout.io/u/Muhammedokbi"><img src="https://gitscout.io/badge/Muhammedokbi.png?size=full" alt="Limunlupasta Gitscout kartı" width="320"></a>
+<img src="kart.svg" alt="Limunlupasta geliştirici kartı" width="320">
 </td>
 <td valign="top">
 
@@ -30,6 +30,10 @@ Donanımla yazılımın birleştiği yerde duruyorum: robot kolu, telemetri, PCB
 </td>
 </tr>
 </table>
+
+## Tüm repolarım, tek bakışta
+
+<img src="istatistik.svg" alt="Repo istatistikleri ve dil dağılımı" width="100%">
 
 ## Öne çıkan projeler
 
@@ -89,3 +93,5 @@ Masaüstünde yaşayan sakin bir kedi. Oturur, uyur, yürür; sevince mırlar, s
 </td>
 </tr>
 </table>
+
+<sub>Kartlar GitHub verimden [guncelle.py](guncelle.py) ile üretilir. Puan, [Gitscout](https://github.com/omergulcicek/gitscout)'un açık formülüyle hesaplanır.</sub>

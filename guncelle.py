@@ -1,0 +1,148 @@
+"""Profil kartlarını (kart.svg, istatistik.svg) GitHub'daki güncel veriden üretir.
+
+Puan, Gitscout'un açık kaynak formülüyle hesaplanır (github.com/omergulcicek/gitscout, MIT).
+Organizasyon yıldızları hesaba katılmaz. Çalıştırmak için: python3 guncelle.py
+"""
+import base64, datetime as dt, json, math, subprocess, urllib.request
+from collections import Counter
+from html import escape
+from pathlib import Path
+
+LOGIN = "Muhammedokbi"
+HERE = Path(__file__).resolve().parent
+
+
+def gql(query):
+    out = subprocess.run(["gh", "api", "graphql", "-f", "query=" + query],
+                         check=True, capture_output=True, text=True).stdout
+    return json.loads(out)["data"]
+
+
+def fetch():
+    d = gql('''{user(login:"%s"){name avatarUrl(size:240) followers{totalCount}
+      contributionsCollection{contributionYears contributionCalendar{weeks{contributionDays{contributionCount}}}}}
+      prs:search(query:"author:%s is:pr is:merged is:public -user:%s",type:ISSUE){issueCount}}''' % ((LOGIN,) * 3))
+    u, repos, after = d["user"], [], "null"
+    while True:
+        p = gql('''{user(login:"%s"){repositories(first:100,after:%s,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC){
+          pageInfo{hasNextPage endCursor} nodes{stargazerCount forkCount
+          languages(first:10,orderBy:{field:SIZE,direction:DESC}){edges{size node{name color}}}}}}}''' % (LOGIN, after))["user"]["repositories"]
+        repos += p["nodes"]
+        if not p["pageInfo"]["hasNextPage"]:
+            break
+        after = json.dumps(p["pageInfo"]["endCursor"])
+    years = u["contributionsCollection"]["contributionYears"]
+    q = "".join('y%d:contributionsCollection(from:"%d-01-01T00:00:00Z",to:"%d-12-31T23:59:59Z")'
+                '{contributionCalendar{totalContributions} totalPullRequestReviewContributions}' % (y, y, y) for y in years)
+    y = gql('{user(login:"%s"){%s}}' % (LOGIN, q))["user"]
+    yearly = {n: y["y%d" % n]["contributionCalendar"]["totalContributions"] for n in years}
+    reviews = sum(y["y%d" % n]["totalPullRequestReviewContributions"] for n in years)
+    days = [x["contributionCount"] for w in u["contributionsCollection"]["contributionCalendar"]["weeks"]
+            for x in w["contributionDays"]]
+    return u, repos, yearly, reviews, days, d["prs"]["issueCount"]
+
+
+def log(v, full, soft=1):
+    return min(1, math.log10(1 + v / soft) / math.log10(1 + full / soft))
+
+
+CURVE = [(0, 30), (20, 55), (38, 70), (57, 81), (70, 86), (82, 90), (100, 99)]
+
+
+def show(raw):
+    for (x0, y0), (x1, y1) in zip(CURVE, CURVE[1:]):
+        if raw <= x1:
+            return y0 + (raw - x0) / (x1 - x0) * (y1 - y0)
+    return 99
+
+
+def score(stars, forks, followers, yearly, reviews, days, prs, now):
+    streak = best = 0
+    for n in days:
+        streak = streak + 1 if n else 0
+        best = max(best, streak)
+    last = days[-365:]
+    active = sum(n > 0 for n in last)
+    total = sum(min(n, 40) for n in last)
+    elapsed = now.timetuple().tm_yday / 365
+    recent = sorted(yearly, reverse=True)[:5]
+    con_years = sum(yearly[y] >= 50 * (elapsed if y == now.year else 1) for y in recent)
+    raw = {
+        "act": 100 * log(total, 10_000, 25),
+        "imp": 75 * log(stars, 500_000) + 25 * log(forks, 100_000),
+        "com": 100 * log(followers, 300_000, 10),
+        "rep": 60 * log(prs, 2_000) + 40 * log(reviews, 10_000),
+        "con": 50 * min(1, active / 365) + 25 * log(best, 365) + 25 * con_years / 5,
+        "exp": 60 * log(sum(min(v, 10_000) for v in yearly.values()), 100_000, 10)
+               + 40 * min(1, sum(v >= 50 for v in yearly.values()) / 15),
+    }
+    weight = {"act": .2, "imp": .2, "com": .15, "rep": .2, "con": .1, "exp": .15}
+    return round(show(sum(raw[k] * weight[k] for k in raw))), {k: round(show(v)) for k, v in raw.items()}, total, active, best
+
+
+def text(x, y, s, size, fill="#e6edf3", weight=400, anchor="start"):
+    return f'<text x="{x}" y="{y}" font-size="{size}" fill="{fill}" font-weight="{weight}" text-anchor="{anchor}">{escape(str(s))}</text>'
+
+
+def svg(w, h, body, title):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" '
+            f'font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,\'DejaVu Sans Mono\',monospace"><title>{escape(title)}</title>{body}</svg>\n')
+
+
+def main():
+    now = dt.datetime.now(dt.timezone(dt.timedelta(hours=3)))
+    u, repos, yearly, reviews, days, prs = fetch()
+    stars, forks = sum(r["stargazerCount"] for r in repos), sum(r["forkCount"] for r in repos)
+    ovr, stats, total, active, best = score(stars, forks, u["followers"]["totalCount"], yearly, reviews, days, prs, now)
+
+    # Her repo eşit ağırlıkta: tek bir büyük repo dil dağılımını ele geçirmesin.
+    share, color = Counter(), {}
+    for r in repos:
+        edges = r["languages"]["edges"]
+        size = sum(e["size"] for e in edges)
+        for e in edges:
+            share[e["node"]["name"]] += e["size"] / size
+            color[e["node"]["name"]] = e["node"]["color"] or "#8b949e"
+    whole = sum(share.values()) or 1
+    langs = [(n, v / whole) for n, v in share.most_common(7)]
+
+    with urllib.request.urlopen(u["avatarUrl"], timeout=30) as res:
+        avatar = f'data:{res.headers.get_content_type()};base64,{base64.b64encode(res.read()).decode()}'
+    date, name = now.strftime("%d.%m.%Y"), u["name"] or LOGIN
+
+    b = ('<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>'
+         '<clipPath id="c"><circle cx="160" cy="178" r="68"/></clipPath></defs>'
+         '<rect width="320" height="480" rx="24" fill="url(#g)"/><rect x="5" y="5" width="310" height="470" rx="20" fill="#0d1526"/>')
+    b += text(28, 76, ovr, 56, weight=800) + text(292, 46, f"{len(repos)} REPO", 14, "#22d3ee", 700, "end")
+    b += text(292, 68, f"{stars} YILDIZ", 14, "#a78bfa", 700, "end")
+    b += f'<circle cx="160" cy="178" r="72" fill="url(#g)"/><image href="{avatar}" x="92" y="110" width="136" height="136" clip-path="url(#c)"/>'
+    b += text(160, 284, name, 21, weight=700, anchor="middle") + text(160, 306, "@" + LOGIN, 13, "#8b9bb4", anchor="middle")
+    labels = [("act", "Aktivite"), ("imp", "Etki"), ("com", "Topluluk"), ("rep", "İtibar"), ("con", "İstikrar"), ("exp", "Deneyim")]
+    for i, (k, label) in enumerate(labels):
+        y = 338 + i * 19
+        b += text(28, y, label, 12, "#b6c2d6") + f'<rect x="112" y="{y-8}" width="148" height="7" rx="3.5" fill="#1e2a42"/>'
+        b += f'<rect x="112" y="{y-8}" width="{148*stats[k]/100:.1f}" height="7" rx="3.5" fill="url(#g)"/>' + text(292, y, stats[k], 13, weight=700, anchor="end")
+    b += text(160, 461, f"Güncellendi: {date}", 10.5, "#8b9bb4", anchor="middle")
+    (HERE / "kart.svg").write_text(svg(320, 480, b, f"{name}: puan {ovr}, {len(repos)} repo, {stars} yıldız"), encoding="utf-8")
+
+    b = '<rect x=".5" y=".5" width="839" height="219" rx="16" fill="#0d1526" stroke="#26344f"/>'
+    for i, (v, label) in enumerate([(len(repos), "repo"), (stars, "yıldız"), (total, "katkı (1 yıl)"), (active, "aktif gün"), (best, "en uzun seri"), (prs, "dış PR")]):
+        x = 84 + i * 134
+        b += text(x, 58, v, 32, "#22d3ee", 800, "middle") + text(x, 82, label, 13, "#b6c2d6", anchor="middle")
+    b += '<clipPath id="b"><rect x="28" y="112" width="784" height="14" rx="7"/></clipPath><g clip-path="url(#b)"><rect x="28" y="112" width="784" height="14" fill="#34425e"/>'
+    x = 28
+    for n, v in langs:
+        b += f'<rect x="{x:.1f}" y="112" width="{784*v:.1f}" height="14" fill="{color[n]}"/>'
+        x += 784 * v
+    b += '</g>'
+    items = [(n, v, color[n]) for n, v in langs] + [("Diğer", 1 - sum(v for _, v in langs), "#34425e")]
+    for i, (n, v, c) in enumerate(items):
+        x, y = 28 + i % 4 * 200, 156 + i // 4 * 26
+        b += f'<circle cx="{x+6}" cy="{y-4}" r="6" fill="{c}"/>' + text(x + 20, y, f"{n} %{v*100:.0f}", 13)
+    b += text(812, 208, f"Güncellendi: {date}", 10.5, "#8b9bb4", anchor="end")
+    (HERE / "istatistik.svg").write_text(svg(840, 220, b, f"{len(repos)} reponun istatistikleri ve dil dağılımı"), encoding="utf-8")
+    print("puan", ovr, stats, "repo", len(repos), "yıldız", stars, "katkı", total, "gün", active, "seri", best, "PR", prs, "yıllar", yearly, langs)
+
+
+if __name__ == "__main__":
+    main()
