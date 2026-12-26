@@ -26,7 +26,6 @@ Donanımla yazılımın birleştiği yerde duruyorum: otonom araç, robot kolu, 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Arduino](https://img.shields.io/badge/Arduino-00878F?style=flat-square&logo=arduino&logoColor=white)
 
-[🌍 Web sitem](https://muhammedokbi.github.io/profile/) · [📊 Gitscout](https://gitscout.io/u/Muhammedokbi)
 
 </td>
 </tr>
