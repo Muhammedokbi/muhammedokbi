@@ -9,18 +9,19 @@
 
 *Bizim aşkımız bile open source.*
 
-Donanımla yazılımın birleştiği yerde duruyorum: robot kolu, telemetri, PCB ve bunları kontrol eden arayüzler. [@TheGaca](https://github.com/TheGaca) takımındayım.
+Donanımla yazılımın birleştiği yerde duruyorum: otonom araç, robot kolu, telemetri, PCB ve bunları kontrol eden arayüzler. [@TheGaca](https://github.com/TheGaca) takımındayım.
 
 **Şu sıralar**
+- 🚗 Rust ile otonom araç yazılımı (OGACA)
 - 🦾 Robotik ve gömülü sistemler
 - 🤖 Yerel yapay zeka ve MCP araçları
 - 🌐 Tarayıcıda çalışan kontrol panelleri
 
 **Kullandıklarım**
 
+![Rust](https://img.shields.io/badge/Rust-B7410E?style=flat-square&logo=rust&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
 ![C++](https://img.shields.io/badge/C++-00599C?style=flat-square&logo=cplusplus&logoColor=white)
-![Rust](https://img.shields.io/badge/Rust-B7410E?style=flat-square&logo=rust&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Arduino](https://img.shields.io/badge/Arduino-00878F?style=flat-square&logo=arduino&logoColor=white)
@@ -38,6 +39,16 @@ Donanımla yazılımın birleştiği yerde duruyorum: robot kolu, telemetri, PCB
 ## Öne çıkan projeler
 
 <table>
+<tr>
+<td colspan="2" valign="top">
+
+### 🚗 [OGACA](https://github.com/Muhammedokbi/OGACA) · ana projem
+Otonom araç yazılımı: GPS ve şerit takibi, LiDAR güvenlik kapısı, A* rota planlama, Nav2 ve GLIM / LIO-SAM haritalama. Araç ekranı ve karar kodu Rust ile yazıldı; aynı karar kodu, ROS gerektirmeyen simülasyonda da çalışıyor.
+
+`Rust` `C++` `Python` `JavaScript` `ROS 2` `Docker`
+
+</td>
+</tr>
 <tr>
 <td width="50%" valign="top">
 

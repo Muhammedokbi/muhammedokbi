@@ -1,0 +1,15 @@
+{
+ "C++": 33280,
+ "Python": 30688,
+ "Rust": 19490,
+ "C#": 16868,
+ "JavaScript": 11870,
+ "TypeScript": 5049,
+ "HTML": 5000,
+ "CSS": 4945,
+ "PowerShell": 1049,
+ "Shell": 576,
+ "Kotlin": 131,
+ "C": 113,
+ "Dart": 92
+}
