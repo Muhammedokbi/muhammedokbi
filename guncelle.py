@@ -1,6 +1,7 @@
 """Profil kartlarını (kart.svg, istatistik.svg) GitHub'daki güncel veriden üretir.
 
-Puan, Gitscout'un açık kaynak formülüyle hesaplanır (github.com/omergulcicek/gitscout, MIT).
+Karttaki puan degerlendirme.json'dan gelir: Claude'un kod incelemesi, ağırlıklı ortalama.
+Konsola yazılan karşılaştırma puanı Gitscout'un açık kaynak formülüyledir (github.com/omergulcicek/gitscout, MIT).
 Organizasyon ve fork yıldızları puana katılmaz.
 ek_katki.json: hesaba bağlı olmayan e-postayla atıldığı için GitHub'ın saymadığı commit'ler (gün: adet).
 Diller diller.json'dan gelir: hazır kütüphaneler hariç, repolardaki güncel kaynak satırları. Çalıştırmak için: python3 guncelle.py
@@ -110,20 +111,23 @@ def main():
         avatar = f'data:{res.headers.get_content_type()};base64,{base64.b64encode(res.read()).decode()}'
     date, name = now.strftime("%d.%m.%Y"), u["name"] or LOGIN
 
+    review = json.loads((HERE / "degerlendirme.json").read_text(encoding="utf-8"))
+    marks = review["puanlar"]
+    grade = round(sum(m["puan"] * m["agirlik"] for m in marks.values()) / sum(m["agirlik"] for m in marks.values()))
+
     b = ('<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#58a6ff"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>'
          '<clipPath id="c"><circle cx="160" cy="178" r="68"/></clipPath></defs>'
          '<rect width="320" height="480" rx="24" fill="url(#g)"/><rect x="5" y="5" width="310" height="470" rx="20" fill="#0d1117"/>')
-    b += text(28, 76, ovr, 56, weight=800) + text(292, 46, f"{len(repos)} REPO", 14, "#58a6ff", 700, "end")
+    b += text(28, 76, grade, 56, weight=800) + text(292, 46, f"{len(repos)} REPO", 14, "#58a6ff", 700, "end")
     b += text(292, 68, f"{received} YILDIZ", 14, "#a78bfa", 700, "end")
     b += f'<circle cx="160" cy="178" r="72" fill="url(#g)"/><image href="{avatar}" x="92" y="110" width="136" height="136" clip-path="url(#c)"/>'
     b += text(160, 284, name, 21, weight=700, anchor="middle") + text(160, 306, "@" + LOGIN, 13, "#8b949e", anchor="middle")
-    labels = [("act", "Aktivite"), ("imp", "Etki"), ("com", "Topluluk"), ("rep", "İtibar"), ("con", "İstikrar"), ("exp", "Deneyim")]
-    for i, (k, label) in enumerate(labels):
+    for i, (label, mark) in enumerate(marks.items()):
         y = 338 + i * 19
-        b += text(28, y, label, 12, "#9da7b3") + f'<rect x="112" y="{y-8}" width="148" height="7" rx="3.5" fill="#21262d"/>'
-        b += f'<rect x="112" y="{y-8}" width="{148*stats[k]/100:.1f}" height="7" rx="3.5" fill="url(#g)"/>' + text(292, y, stats[k], 13, weight=700, anchor="end")
-    b += text(160, 461, f"Güncellendi: {date}", 10.5, "#8b949e", anchor="middle")
-    (HERE / "kart.svg").write_text(svg(320, 480, b, f"{name}: puan {ovr}, {len(repos)} repo, {received} yıldız"), encoding="utf-8")
+        b += text(28, y, label, 12, "#9da7b3") + f'<rect x="132" y="{y-8}" width="128" height="7" rx="3.5" fill="#21262d"/>'
+        b += f'<rect x="132" y="{y-8}" width="{128*mark["puan"]/100:.1f}" height="7" rx="3.5" fill="url(#g)"/>' + text(292, y, mark["puan"], 13, weight=700, anchor="end")
+    b += text(160, 461, f"Kod incelemesi: {review['degerlendiren']} · {review['tarih']}", 10.5, "#8b949e", anchor="middle")
+    (HERE / "kart.svg").write_text(svg(320, 480, b, f"{name}: kod puanı {grade}, {len(repos)} repo, {received} yıldız"), encoding="utf-8")
 
     b = '<rect x=".5" y=".5" width="839" height="219" rx="16" fill="#0d1117" stroke="#30363d"/>'
     for i, (v, label) in enumerate([(len(repos), "repo"), (received, "aldığım yıldız"), (given, "verdiğim yıldız"), (total, "katkı (1 yıl)"), (active, "aktif gün"), (prs, "dış PR")]):
@@ -141,7 +145,7 @@ def main():
         b += f'<circle cx="{x+6}" cy="{y-4}" r="6" fill="{c}"/>' + text(x + 20, y, f"{n} %{v*100:.0f}", 13)
     b += text(812, 208, f"Güncellendi: {date}", 10.5, "#8b949e", anchor="end")
     (HERE / "istatistik.svg").write_text(svg(840, 220, b, f"{len(repos)} reponun istatistikleri ve dil dağılımı"), encoding="utf-8")
-    print("puan", ovr, stats, "repo", len(repos), "yıldız", stars, received, given, "katkı", total, "gün", active, "seri", best, "PR", prs, "yıllar", yearly, langs)
+    print("kod puanı", grade, "gitscout", ovr, stats, "repo", len(repos), "yıldız", stars, received, given, "katkı", total, "gün", active, "seri", best, "PR", prs, "yıllar", yearly, langs)
 
 
 if __name__ == "__main__":

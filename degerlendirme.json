@@ -1,0 +1,30 @@
+{
+ "degerlendiren": "Claude",
+ "tarih": "26.12.2026",
+ "puanlar": {
+  "Proje zorluğu": {
+   "puan": 90,
+   "agirlik": 20
+  },
+  "Güvenilirlik": {
+   "puan": 85,
+   "agirlik": 15
+  },
+  "Kod kalitesi": {
+   "puan": 82,
+   "agirlik": 20
+  },
+  "Mimari": {
+   "puan": 80,
+   "agirlik": 20
+  },
+  "Test": {
+   "puan": 66,
+   "agirlik": 15
+  },
+  "Git düzeni": {
+   "puan": 52,
+   "agirlik": 10
+  }
+ }
+}
