@@ -30,7 +30,3 @@ Donanımla yazılımın birleştiği yerde duruyorum: otonom araç, robot kolu, 
 </td>
 </tr>
 </table>
-
-## Tüm repolarım, tek bakışta
-
-<img src="istatistik.svg" alt="Repo istatistikleri ve dil dağılımı" width="100%">
