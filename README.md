@@ -1,1 +1,1 @@
-<img width="640" height="960" alt="image" src="https://github.com/user-attachments/assets/a8f89867-0e04-4963-8c3d-d40ec7afd9b3" />
+<a href="https://gitscout.io/u/Muhammedokbi"><img src="https://gitscout.io/badge/Muhammedokbi.png?size=medium" alt="Gitscout" width="220"></a>
